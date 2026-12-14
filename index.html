@@ -116,7 +116,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='27 (2026-12-14)';
+const APP_VERSION='28 (2026-12-14)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -459,14 +459,14 @@ function schDiff(S){const out=[],miss=[];
   for(const [f,lab] of DFIELDS){let a=e[f]||'',b=k[f]||'';if(!b)continue;
    if(f==='tel'){const A=telList(a),B=telList(b);const add=B.filter(t=>!A.includes(t));if(!add.length)continue;d.push({f,lab,a,b:telJoin([...A,...add]),note:'학교 번호 '+add.join(', ')+' 추가',def:true});continue}
    if(f==='nom'||f==='pere'||f==='mere'){if(nrm(a)===nrm(b))continue}else if(a===b)continue;
-   d.push({f,lab,a,b,def:!a||f==='classe'})}
+   d.push({f,lab,a,b,def:true})}
   const link=e.ecoleId!==x.id||e.matricule!==(x.matricule||'');
   if(d.length||link)out.push({e,x,k,d,link})}
  return {out,miss,n:out.reduce((s,o)=>s+o.d.length,0)}}
 async function schCompare(pick){const S=await schoolFile(pick);if(!S)return;SCH=S;const R=schDiff(S);SCHDIFF=R.n;renderBadge();
  const fmt=(f,v)=>!v?'<span class="muted">(비어 있음)</span>':f==='naissance'?fmtFR(v):f==='sexe'?(v==='F'?'여':v==='M'?'남':v):esc(v);
  const rows=R.out.filter(o=>o.d.length);
- modal(`<h3>🏫 학교 자료와 비교</h3><div class="small muted">${esc(SCH_SRC)}</div><p class="small muted" style="margin-top:0">장학 중인 장학생 중 Être et Avoir 학생을 학교 관리 프로그램 자료와 비교했습니다. 체크한 항목만 학교 자료로 바뀝니다. 학교 프로그램은 바뀌지 않습니다.</p>
+ modal(`<h3>🏫 학교 자료와 비교</h3><div class="small muted">${esc(SCH_SRC)}</div><p class="small muted" style="margin-top:0">장학 중인 장학생 중 Être et Avoir 학생을 학교 관리 프로그램 자료와 비교했습니다. 학교 자료가 정확하므로 모두 체크되어 있습니다. 바꾸지 않을 항목만 체크를 푸세요. 학교 프로그램은 바뀌지 않습니다.</p>
  ${rows.length?`<div style="max-height:56vh;overflow:auto"><table class="data sdiff"><thead><tr><th></th><th>항목</th><th>장학생 앱</th><th>학교 자료</th></tr></thead><tbody>${rows.map((o,i)=>`<tr class="sg"><td colspan="4"><b>${esc(o.e.nom)}</b> <span class="muted small">${esc(o.x.matricule||'')}</span></td></tr>${o.d.map((d,j)=>`<tr><td><input type="checkbox" class="sd_c" data-i="${R.out.indexOf(o)}" data-j="${j}" ${d.def?'checked':''}></td><td>${d.lab}</td><td>${fmt(d.f,d.a)}</td><td>${fmt(d.f,d.b)}${d.note?`<div class="small muted">${esc(d.note)}</div>`:''}</td></tr>`).join('')}`).join('')}</tbody></table></div>`:'<p>✓ 장학생 앱의 자료가 학교 자료와 모두 같습니다.</p>'}
  ${R.miss.length?`<p class="small" style="margin-top:12px"><b>학교 자료에서 찾지 못한 장학생</b> (학교가 Être et Avoir로 되어 있음): ${R.miss.map(e=>esc(e.nom)).join(', ')}<br><span class="muted">이름 철자나 생년월일이 학교 자료와 다를 수 있어요. 장학생 정보에서 고치면 다음 비교 때 찾습니다.</span></p>`:''}
  <div class="actions"><button onclick="closeM();schCompare(true)" style="margin-right:auto">학교 파일 다시 고르기</button><button onclick="closeM()">닫기</button>${rows.length||R.out.some(o=>o.link)?`<button class="primary" onclick="schApply()">체크한 항목 바꾸기</button>`:''}</div>`);
