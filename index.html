@@ -116,7 +116,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='26 (2026-12-14)';
+const APP_VERSION='27 (2026-12-14)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -485,7 +485,7 @@ let SCH_SRC='';
 async function schoolFile(pick){let h=pick?null:await idbGet('school');
  if(h){try{if(await h.queryPermission({mode:'read'})!=='granted'&&await h.requestPermission({mode:'read'})!=='granted')h=null}catch(e){h=null}}
  if(!h){if(typeof window.showOpenFilePicker!=='function'){alert('이 브라우저에서는 파일을 고를 수 없습니다. 크롬을 써 주세요.');return null}
-  alert('학교 관리 프로그램 자료 파일(EAenJC_donnees.json)을 골라 주세요.\nOneDrive › dossier d\'école › gestion d\'ecole 폴더에 있습니다. 한 번만 고르면 다음부터는 바로 가져옵니다.');
+  alert('학교 관리 프로그램 자료 파일을 골라 주세요.\n구글 드라이브 › 2. 학교 › 06. 웹앱 데이터 백업 › EAenJC_stockage › EAenJC_donnees.json\n한 번만 고르면 다음부터는 바로 읽습니다.');
   try{[h]=await window.showOpenFilePicker({id:'jangak-ecole',types:[{description:'학교 자료',accept:{'application/json':['.json']}}]})}catch(e){return null}await idbSet('school',h)}
  try{const f=await h.getFile(),d=JSON.parse(await f.text());if(!d.eleves||!d.evals)throw 0;SCH_SRC=`학교 자료 파일 ${f.name} (${fmtFR(new Date(f.lastModified).toISOString().slice(0,10))} 저장)`;return d}catch(e){alert('학교 관리 프로그램 자료 파일이 아닙니다. 다시 골라 주세요.');await idbSet('school',null);return null}}
 const isSchoolNote=n=>n.src==='ecole'||n.memo==='학교 자료에서 가져옴';
