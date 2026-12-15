@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='35 (2026-12-15)';
+const APP_VERSION='36 (2026-12-15)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -290,7 +290,8 @@ const clsList=()=>`<datalist id="cls">${CLS.map(c=>`<option value="${c}">${NIV[c
 function enfantsF(){const f=UI.f,q=f.q.trim().toLowerCase();return DB.enfants.filter(e=>(f.s==='all'||(f.s==='risk'?isOn(e)&&!!riskOf(e.id):f.s==='nodon'?isOn(e)&&!donsOf(e.id).length:(f.s==='on')===isOn(e)))&&(!q||(e.nom+' '+e.pere+' '+e.mere+' '+e.tel+' '+e.ecole).toLowerCase().includes(q))).sort(cmpNom)}
 function vEnfants(){
  const L=enfantsF(),f=UI.f,on=DB.enfants.filter(isOn).length;
- return hd('장학생',`<button onclick="schCompare()">🏫 학교 자료와 비교</button><button onclick="ficheMenu()">📝 제출 서류</button><button class="primary" onclick="editEnfant()">＋ 새 장학생</button>`)+`<div id="schbadge">${SCHDIFF?`<div class="banner info">🏫 학교 자료와 다른 장학생 정보가 <b>${SCHDIFF}개</b> 있습니다. <button class="small primary" onclick="schCompare()">확인하기</button></div>`:''}</div>`+
+ if(SCH){SCHR=schDiff(SCH);SCHDIFF=SCHR.n}
+ return hd('장학생',`<button onclick="schCompare()">🏫 학교 자료와 비교</button><button onclick="ficheMenu()">📝 제출 서류</button><button class="primary" onclick="editEnfant()">＋ 새 장학생</button>`)+`<div id="schbadge">${badgeHTML()}</div>`+
  (OLD_HAS&&!DB.enfants.length?`<div class="banner info">이 폴더에 이전에 쓰던 자료 파일이 있습니다. 필요하면 <b>설정 › 이전 자료 가져오기</b>로 옮겨 올 수 있어요.</div>`:'')+
  `<div class="card"><div class="row"><div class="field"><label>보기</label><select onchange="UI.f.s=this.value;render()">${[['on',`장학 중 (${on})`],['nodon',`후원자 없는 장학생 (${DB.enfants.filter(e=>isOn(e)&&!donsOf(e.id).length).length})`],['risk',`⚠ 유급 위험 (${DB.enfants.filter(e=>isOn(e)&&riskOf(e.id)).length})`],['off',`장학 끝남 (${DB.enfants.length-on})`],['all','전체']].map(([v,l])=>`<option value="${v}" ${f.s===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="field" style="flex:1"><label>찾기 (이름·부모·전화·학교)</label><input id="q" value="${esc(f.q)}" oninput="UI.f.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(()=>{render();const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)"></div></div></div>
@@ -437,7 +438,7 @@ function delNote(id){if(!confirm('이 학년도 성적을 지울까요?'))return
 function notesPrint(e){const N=notesOf(e.id);if(!N.length)return '';const c=(x,s)=>x?.m==null?'':`${fmtM(x.m)}/${s}${x.r?` (${rangTx(x)})`:''}`;
  return `<table style="margin-top:5mm"><tr><th>학년도</th><th>학년</th>${TRI.map(t=>`<th>${t}</th>`).join('')}<th>최종</th><th>결과</th></tr>${N.map(n=>{const f=finMoy(n);return `<tr><td>${n.an}-${n.an+1}</td><td>${esc(n.classe)}</td>${n.t.map(x=>`<td>${c(x,n.sur)}</td>`).join('')}<td>${f.m==null?'':f.auto?fmtM(f.m)+'/'+n.sur:c(n.fin,n.sur)}</td><td>${esc(n.dec)}</td></tr>`}).join('')}</table>`}
 /* ---------- 학교 학생 자료 연결 ---------- */
-const SCH_NAME='Être et Avoir en JC';let SCH=null,SCHDIFF=null;
+const SCH_NAME='Être et Avoir en JC';let SCH=null,SCHDIFF=null,SCHR=null;
 const tcase=s=>(s||'').toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).trim();
 const telList=s=>{const out=[];String(s||'').replace(/[,;|]/g,'/').split('/').forEach(p=>{const d=p.replace(/\D/g,'');if(!d)return;if(d.length>8&&d.length%8===0){for(let i=0;i<d.length;i+=8)out.push(d.slice(i,i+8))}else out.push(d)});return out};
 const telJoin=a=>[...new Set(a)].join(' / ');
@@ -472,28 +473,36 @@ function schDiff(S){const out=[],miss=[];
   const link=e.ecoleId!==x.id||e.matricule!==(x.matricule||'');
   if(d.length||link)out.push({e,x,k,d,link})}
  const known=new Set(out.map(o=>o.x.id).concat(DB.enfants.map(e=>e.ecoleId).filter(Boolean)));DB.enfants.forEach(e=>{const x=schFind(S,e);if(x)known.add(x.id)});
- const nb=S.eleves.filter(x=>x.boursier&&!/sorti|ancien|parti/i.test(x.statut||'')&&!known.has(x.id));
- return {out,miss,nb,n:out.reduce((s,o)=>s+o.d.length,0)+nb.length}}
-async function schCompare(pick){const S=await schoolFile(pick);if(!S)return;SCH=S;const R=schDiff(S);SCHDIFF=R.n;renderBadge();
+ const nb=S.eleves.filter(x=>x.boursier&&/actif/i.test(x.statut||'Actif')&&!known.has(x.id));
+ const ends=[];for(const e of DB.enfants.filter(isOn)){const x=schFind(S,e);if(!x)continue;const left=!/actif/i.test(x.statut||'Actif');if(left||x.boursier===false)ends.push({e,x,why:left?`학교 상태: ${x.statut}`:'학교에서 장학생(boursier) 체크가 풀림'})}
+ const dn=out.reduce((s,o)=>s+o.d.length,0);
+ return {out,miss,nb,ends,dn,n:dn+nb.length+ends.length}}
+async function schCompare(pick){const S=await schoolFile(pick);if(!S)return;SCH=S;const R=schDiff(S);SCHDIFF=R.n;SCHR=R;renderBadge();
  const fmt=(f,v)=>!v?'<span class="muted">(비어 있음)</span>':f==='naissance'?fmtFR(v):f==='sexe'?(v==='F'?'여':v==='M'?'남':v):esc(v);
  const rows=R.out.filter(o=>o.d.length);
  modal(`<h3>🏫 학교 자료와 비교</h3><div class="small muted">${esc(SCH_SRC)}</div><p class="small muted" style="margin-top:0">장학 중인 장학생 중 Être et Avoir 학생을 학교 관리 프로그램 자료와 비교했습니다. 학교 자료가 정확하므로 모두 체크되어 있습니다. 바꾸지 않을 항목만 체크를 푸세요. 학교 프로그램은 바뀌지 않습니다.</p>
  ${rows.length?`<div style="max-height:56vh;overflow:auto"><table class="data sdiff"><thead><tr><th></th><th>항목</th><th>장학생 앱</th><th>학교 자료</th></tr></thead><tbody>${rows.map((o,i)=>`<tr class="sg"><td colspan="4"><b>${esc(o.e.nom)}</b> <span class="muted small">${esc(o.x.matricule||'')}</span></td></tr>${o.d.map((d,j)=>`<tr><td><input type="checkbox" class="sd_c" data-i="${R.out.indexOf(o)}" data-j="${j}" ${d.def?'checked':''}></td><td>${d.lab}</td><td>${fmt(d.f,d.a)}</td><td>${fmt(d.f,d.b)}${d.note?`<div class="small muted">${esc(d.note)}</div>`:''}</td></tr>`).join('')}`).join('')}</tbody></table></div>`:'<p>✓ 장학생 앱의 자료가 학교 자료와 모두 같습니다.</p>'}
  ${R.nb.length?`<div class="banner info" style="margin-top:12px"><b>학교 프로그램에는 장학생(boursier)인데 장학생 앱에 없는 학생</b><br>${R.nb.map(x=>{const k=schKid(S,x);return `<div style="margin-top:6px">${esc(k.nom)} <span class="muted small">${esc(x.matricule||'')} · ${k.naissance?fmtFR(k.naissance):''} · ${esc(k._cls.classe||'')}</span> <button class="small primary" onclick="schAddKid('${x.id}')">＋ 장학생으로 추가</button></div>`}).join('')}</div>`:''}
+ ${R.ends.length?`<div class="banner" style="margin-top:12px"><b>장학이 끝났을 수 있는 장학생</b> <span class="small muted">— 맞으면 정보 수정에서 '장학 끝난 학년도'를 정해 주세요</span>${R.ends.map(o=>`<div style="margin-top:6px">${esc(o.e.nom)} <span class="muted small">${esc(o.why)}</span> <button class="small" onclick="closeM();editEnfant('${o.e.id}')">정보 수정</button></div>`).join('')}</div>`:''}
  ${R.miss.length?`<p class="small" style="margin-top:12px"><b>학교 자료에서 찾지 못한 장학생</b> (학교가 Être et Avoir로 되어 있음): ${R.miss.map(e=>esc(e.nom)).join(', ')}<br><span class="muted">이름 철자나 생년월일이 학교 자료와 다를 수 있어요. 장학생 정보에서 고치면 다음 비교 때 찾습니다.</span></p>`:''}
  <div class="actions"><button onclick="closeM();schCompare(true)" style="margin-right:auto">학교 파일 다시 고르기</button><button onclick="closeM()">닫기</button>${rows.length||R.out.some(o=>o.link)?`<button class="primary" onclick="schApply()">체크한 항목 바꾸기</button>`:''}</div>`);
  window._SR=R}
 function schAddKid(xid){const x=SCH.eleves.find(x=>x.id===xid);if(!x)return;const k=schKid(SCH,x);
  const e={id:nid(DB.enfants,'E'),nom:k.nom,naissance:k.naissance,sexe:k.sexe,ecole:k.ecole,classe:k.classe||k._cls.classe||'',pere:k.pere,mere:k.mere,tel:k.tel,memo:'',photo:'',debut:`${syOf(today())}-09-01`,fin:'',ecoleId:x.id,matricule:x.matricule||''};
- DB.enfants.push(e);save(`새 장학생 (학교 자료): ${e.nom}`);closeM();toast(`${e.nom}을(를) 장학생으로 추가했습니다`);go('enfant',e.id)}
+ DB.enfants.push(e);save(`새 장학생 (학교 자료): ${e.nom}`);SCHR=schDiff(SCH);SCHDIFF=SCHR.n;closeM();toast(`${e.nom}을(를) 장학생으로 추가했습니다`);go('enfant',e.id)}
 function schApply(){const R=window._SR;let n=0;const nm=new Set();
  document.querySelectorAll('.sd_c:checked').forEach(c=>{const o=R.out[+c.dataset.i],d=o.d[+c.dataset.j];o.e[d.f]=d.b;n++;nm.add(o.e.nom)});
  R.out.forEach(o=>{if(o.link){o.e.ecoleId=o.x.id;o.e.matricule=o.x.matricule||''}});
- save(n?`학교 자료로 맞춤: ${nm.size}명 ${n}개 항목`:'학교 학번 연결');SCHDIFF=Math.max(0,(SCHDIFF||0)-n);closeM();render();toast(n?`${nm.size}명 ${n}개 항목을 바꿨습니다`:'학교 학생 연결을 저장했습니다')}
+ save(n?`학교 자료로 맞춤: ${nm.size}명 ${n}개 항목`:'학교 학번 연결');if(SCH){SCHR=schDiff(SCH);SCHDIFF=SCHR.n}closeM();render();toast(n?`${nm.size}명 ${n}개 항목을 바꿨습니다`:'학교 학생 연결을 저장했습니다')}
 /* 시작할 때 조용히 비교 (권한이 이미 있을 때만) */
 async function schQuiet(){try{const h=await withTO(idbGet('school'),4000);if(!h)return;if(await withTO(h.queryPermission({mode:'read'}),5000)!=='granted')return;
- const S=JSON.parse(await withTO((await withTO(h.getFile(),8000)).text(),8000));if(!S.eleves)return;SCH=S;const R=schDiff(S);SCHDIFF=R.n;renderBadge()}catch(e){}}
-function renderBadge(){const b=$('#schbadge');if(b)b.innerHTML=SCHDIFF?`<div class="banner info">🏫 학교 자료와 다른 장학생 정보가 <b>${SCHDIFF}개</b> 있습니다. <button class="small primary" onclick="schCompare()">확인하기</button></div>`:''}
+ const S=JSON.parse(await withTO((await withTO(h.getFile(),8000)).text(),8000));if(!S.eleves)return;SCH=S;const R=schDiff(S);SCHDIFF=R.n;SCHR=R;renderBadge()}catch(e){}}
+function badgeHTML(){const R=SCHR;if(!R||!R.n)return '';const p=[];
+ if(R.nb.length)p.push(`🎓 학교에서 새로 선정된 장학생 <b>${R.nb.length}명</b> (${R.nb.map(x=>esc(tcase(x.nom)+' '+tcase(x.prenoms))).join(', ')})`);
+ if(R.ends.length)p.push(`⚠ 장학이 끝났을 수 있는 장학생 <b>${R.ends.length}명</b> (${R.ends.map(o=>esc(o.e.nom)).join(', ')})`);
+ if(R.dn)p.push(`학교 자료와 다른 정보 <b>${R.dn}개</b>`);
+ return `<div class="banner info">🏫 ${p.join('<br>')} <button class="small primary" onclick="schCompare()">확인하기</button></div>`}
+function renderBadge(){const b=$('#schbadge');if(b)b.innerHTML=badgeHTML()}
 /* ---------- 학교 성적 가져오기 ---------- */
 const nrm=s=>(s||'').normalize('NFD').toLowerCase().replace(/[^a-z]/g,'');
 let SCH_SRC='';
