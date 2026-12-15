@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='30 (2026-12-14)';
+const APP_VERSION='31 (2026-12-15)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -587,27 +587,44 @@ function vEnvoi(){
  `${late.length?`<div class="card"><div class="ch" style="margin-bottom:8px"><h2>소식이 필요한 후원자 <span class="muted small" style="font-weight:400">${SINCE_WARN}일 넘게 안 보냄</span></h2></div><div class="dons">${late.map(x=>`<span class="dchip" onclick="UI.cd={don:'${x.id}',ids:null};render()">${esc(x.nom)} <span class="muted small">${lastSent(x.id)?fmtD(lastSent(x.id)):'보낸 적 없음'} · ${kidsOf(x.id).length}명</span></span>`).join('')}</div></div>`:''}
  <div class="card"><div class="row"><div class="field"><label>후원자</label><select onchange="UI.cd={don:this.value,ids:null};render()"><option value="">— 후원자를 고르세요 —</option><option value="*" ${UI.cd.don==='*'?'selected':''}>(후원자 없이) 장학 중인 장학생 전체</option>${D.map(x=>`<option value="${x.id}" ${UI.cd.don===x.id?'selected':''}>${esc(x.nom)} (${kidsOf(x.id).length}명)${lastSent(x.id)?' · '+fmtD(lastSent(x.id)):''}</option>`).join('')}</select></div>
   ${UI.cd.ids?`<div><span class="tag vi">${esc(L.map(e=>e.nom).join(', '))}</span> <button class="small" onclick="UI.cd={don:'',ids:null};render()">해제</button></div>`:''}
+  <div class="field"><label>카드 디자인</label><select onchange="DB.settings.cardTheme=this.value;save();render()"><option value="merci" ${!isNoel()?'selected':''}>💌 감사 카드</option><option value="noel" ${isNoel()?'selected':''}>🎄 성탄 카드</option></select></div>
   <label style="display:flex;gap:6px;align-items:center;padding-bottom:8px"><input type="checkbox" ${DB.settings.cardDonorName!==false?'checked':''} onchange="DB.settings.cardDonorName=this.checked;save();render()"> 카드에 후원자 이름 넣기</label>
-  <div class="field" style="flex:1"><label>인사말</label><input value="${esc(DB.settings.cardTitle)}" onchange="DB.settings.cardTitle=this.value;save();render()"></div>
-  <div class="field" style="flex:1"><label>아래 문구</label><input value="${esc(DB.settings.cardFooter)}" onchange="DB.settings.cardFooter=this.value;save();render()"></div>
-  <div class="field" style="flex-basis:100%"><label>성경 구절 (비우면 안 나옴)</label><input value="${esc(DB.settings.cardVerse||'')}" onchange="DB.settings.cardVerse=this.value;save();render()"></div></div>
+  <div class="field" style="flex:1"><label>인사말</label><input value="${esc(cardT().title)}" onchange="cardT().title=this.value;save();render()"></div>
+  <div class="field" style="flex:1"><label>아래 문구</label><input value="${esc(cardT().footer)}" onchange="cardT().footer=this.value;save();render()"></div>
+  <div class="field" style="flex-basis:100%"><label>성경 구절 (비우면 안 나옴)</label><input value="${esc(cardT().verse||'')}" onchange="cardT().verse=this.value;save();render()"></div></div>
   ${miss.length?`<div class="small" style="margin-top:8px;color:var(--warn)">⚠ 사진이나 기도제목이 없는 장학생: ${miss.map(e=>`<a class="lk" onclick="go('enfant','${e.id}')">${esc(e.nom)}</a>`).join(', ')}</div>`:''}
   ${L.length?`<div class="row" style="margin-top:12px"><button class="primary" onclick="allPNG()">🖼 카드 ${L.length}장 이미지로 저장</button><button onclick="printCards()">🖨 인쇄</button>${d?`<button onclick="recEnvoi('${d.id}',today(),'감사카드')">✓ 보냄으로 기록</button>${lastSent(d.id)?`<span class="small muted">마지막: ${fmtD(lastSent(d.id))}</span>`:''}`:''}</div>`:''}
  </div><div class="cards-pv" id="cpv"></div>`}
 async function drawPreviews(){const box=$('#cpv');if(!box)return;for(const e of cardList()){if(!$('#cpv'))return;const c=await cardCanvas(e);const w=document.createElement('div');w.className='pv';w.appendChild(c);const r=document.createElement('div');r.className='ch';r.style.margin='8px 2px 0';r.innerHTML=`<a class="lk small" onclick="go('enfant','${e.id}')"><b>${esc(e.nom)}</b></a><button class="small" onclick="cardPNG('${e.id}')">이미지 저장</button>`;w.appendChild(r);box.appendChild(w)}}
 function wrap(ctx,text,maxW){const out=[];String(text||'').split('\n').forEach(par=>{let line='';for(const ch of [...par]){const t=line+ch;if(ctx.measureText(t).width>maxW&&line){const sp=line.lastIndexOf(' ');if(sp>line.length*0.55&&ch!==' '){out.push(line.slice(0,sp));line=line.slice(sp+1)+ch}else{out.push(line);line=ch.trimStart()}}else line=t}out.push(line)});return out}
 function rrect(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+const NOEL_DEF={title:'기쁘고 복된 성탄을 맞이하세요',footer:'부르키나파소 보보디울라소에서',verse:'오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 곧 그리스도 주시니라 (누가복음 2:11)'};
+const isNoel=()=>DB.settings.cardTheme==='noel';
+function cardT(){const s=DB.settings;if(isNoel()){s.noel=s.noel||{...NOEL_DEF};return s.noel}return {get title(){return s.cardTitle},set title(v){s.cardTitle=v},get footer(){return s.cardFooter},set footer(v){s.cardFooter=v},get verse(){return s.cardVerse},set verse(v){s.cardVerse=v}}}
+function holly(x,X,Y,sc,rot){x.save();x.translate(X,Y);x.rotate(rot||0);x.scale(sc,sc);
+ const L=96,w=24,f=t=>Math.sin(Math.PI*Math.min(1,t*1.08))*0.9+0.1;
+ const leaf=(a)=>{x.save();x.rotate(a);x.beginPath();x.moveTo(0,0);
+  for(const sg of [-1,1]){if(sg===1){x.moveTo(0,0)}const N=4;let px=0,py=0;for(let k=1;k<=N;k++){const t=k/(N+0.6),tx=L*t,ty=sg*w*f(t);const cx=(px+tx)/2,cy=sg*w*f((k-0.5)/(N+0.6))*0.45;x.quadraticCurveTo(cx,cy,tx,ty);px=tx;py=ty}x.quadraticCurveTo((px+L)/2,sg*w*0.15,L,0)}
+  const g=x.createLinearGradient(0,-w,0,w);g.addColorStop(0,'#3b8f45');g.addColorStop(1,'#1c5a27');x.fillStyle=g;x.fill('evenodd');x.fill();
+  x.strokeStyle='#13451c';x.lineWidth=2;x.beginPath();x.moveTo(3,0);x.quadraticCurveTo(L/2,-3,L-6,0);x.stroke();x.restore()};
+ leaf(-0.45);leaf(0.5);leaf(Math.PI-0.1);
+ [[-4,-8],[10,-2],[0,9]].forEach(([u,v])=>{x.beginPath();x.arc(u,v,10.5,0,Math.PI*2);const g=x.createRadialGradient(u-3,v-4,1,u,v,11);g.addColorStop(0,'#ff7a7a');g.addColorStop(1,'#a50f18');x.fillStyle=g;x.fill();x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(u-3.5,v-3.5,2.4,0,Math.PI*2);x.fill()});x.restore()}
+function star(x,X,Y,R,col){x.save();x.beginPath();for(let i=0;i<10;i++){const r=i%2?R*0.42:R,a=-Math.PI/2+i*Math.PI/5;x.lineTo(X+r*Math.cos(a),Y+r*Math.sin(a))}x.closePath();x.fillStyle=col;x.fill();x.restore()}
 async function cardCanvas(e){
  const W=1500,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),lc=lastCard(e.id),d=cardDon(),s=DB.settings;
  const F='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',SC='"Snell Roundhand","Brush Script MT","Segoe Script",cursive';
- const NAVY='#1e3a5f',GOLD='#e0a53a',CREAM='#f8f4ec',INK='#23262f',SUB='#5b6270';
+ const NO=isNoel(),T=cardT();
+ const NAVY=NO?'#8e1b1f':'#1e3a5f',GOLD=NO?'#d4a537':'#e0a53a',CREAM=NO?'#fbf7ee':'#f8f4ec',INK='#23262f',SUB='#5b6270',LAB=NO?'#1f5f2c':NAVY;
  // 바탕
  x.fillStyle=CREAM;x.fillRect(0,0,W,H);
- x.fillStyle=NAVY;x.fillRect(0,0,W,250);
+ if(NO){const g=x.createLinearGradient(0,0,0,250);g.addColorStop(0,'#a8242a');g.addColorStop(1,'#7a1418');x.fillStyle=g}else x.fillStyle=NAVY;x.fillRect(0,0,W,250);
  x.fillStyle=GOLD;x.fillRect(0,250,W,8);
+ if(NO){let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<90;i++){const sx=540+rnd()*(W-560),sy=8+rnd()*232;if(sx>640&&sx<1240&&sy>40&&sy<222)continue;x.beginPath();x.arc(sx,sy,1.5+rnd()*3,0,Math.PI*2);x.fill()}
+  star(x,W-120,70,26,GOLD);star(x,620,58,12,'#f3d77a');star(x,W-70,205,10,'#f3d77a');
+  x.fillStyle='#1f5f2c';x.fillRect(0,258,W,6)}
  // 위 띠: 인사
- x.textAlign='center';x.fillStyle='#ffffff';x.font=`92px ${SC}`;x.fillText('Merci Beaucoup',W/2+190,128);
- x.font=`bold 36px ${F}`;x.fillStyle='#f3e6c9';wrap(x,(d?d.nom+'님, ':'')+s.cardTitle,820).slice(0,2).forEach((l,i)=>x.fillText(l,W/2+190,190+i*44));
+ x.textAlign='center';x.fillStyle='#ffffff';x.font=`${NO?100:92}px ${SC}`;x.fillText(NO?'Joyeux Noël':'Merci Beaucoup',W/2+190,NO?132:128);
+ x.font=`bold 36px ${F}`;x.fillStyle=NO?'#fbe7b0':'#f3e6c9';wrap(x,(d?d.nom+'님, ':'')+T.title,820).slice(0,2).forEach((l,i)=>x.fillText(l,W/2+190,190+i*44));
  // 사진 (흰 테두리 + 그림자, 띠에 걸치게)
  const px=80,py=70,pw=420,ph=545,u=await photoURL(e);
  const ov=(X,Y,w,h)=>{x.beginPath();x.ellipse(X+w/2,Y+h/2,w/2,h/2,0,0,Math.PI*2);x.closePath()};
@@ -619,7 +636,7 @@ async function cardCanvas(e){
  x.restore();
  // 사진 아래: 이름·생년월일·성별·학교
  const cx=px+pw/2;let y=py+ph+62;
- {const t=`${schoolYear()}학년도 장학생`;x.font=`bold 24px ${F}`;const tw2=x.measureText(t).width+36;x.fillStyle=GOLD;rrect(x,cx-tw2/2,y-30,tw2,42,21);x.fill();x.fillStyle='#fff';x.fillText(t,cx,y);y+=70}
+ {const t=`${schoolYear()}학년도 장학생`;x.font=`bold 24px ${F}`;const tw2=x.measureText(t).width+36;x.fillStyle=NO?'#8e1b1f':GOLD;rrect(x,cx-tw2/2,y-30,tw2,42,21);x.fill();x.fillStyle='#fff';x.fillText(t,cx,y);y+=70}
  x.fillStyle=INK;let nfs=46;x.font=`bold ${nfs}px ${F}`;while(x.measureText(e.nom).width>pw+70&&nfs>34){nfs-=2;x.font=`bold ${nfs}px ${F}`}
  if(x.measureText(e.nom).width>pw+70){const ws=e.nom.split(' ');let a=ws.slice(0,-1).join(' '),b=ws.at(-1);x.fillText(a,cx,y);y+=nfs+6;x.fillText(b,cx,y)}else x.fillText(e.nom,cx,y);
  y+=58;x.font=`30px ${F}`;x.fillStyle=SUB;
@@ -629,22 +646,23 @@ async function cardCanvas(e){
  if(l2){x.font=`27px ${F}`;let t=l2;while(x.measureText(t).width>pw+80&&t.length>4)t=t.slice(0,-1);x.fillText(t===l2?t:t+'…',cx,y)}
  // 오른쪽: 비전·기도제목 상자
  const bx=560,bw=W-bx-70;x.textAlign='left';
- const box=(Y,Hh)=>{x.save();x.fillStyle='#ffffff';x.shadowColor='rgba(30,58,95,.10)';x.shadowBlur=16;x.shadowOffsetY=4;rrect(x,bx,Y,bw,Hh,18);x.fill();x.restore();x.fillStyle=GOLD;x.fillRect(bx,Y+18,7,Hh-36)};
- const label=(t,Y)=>{x.fillStyle=NAVY;x.font=`bold 30px ${F}`;x.fillText(t,bx+34,Y)};
+ const box=(Y,Hh)=>{x.save();x.fillStyle='#ffffff';x.shadowColor='rgba(30,58,95,.10)';x.shadowBlur=16;x.shadowOffsetY=4;rrect(x,bx,Y,bw,Hh,18);x.fill();x.restore();x.fillStyle=NO?'#1f5f2c':GOLD;x.fillRect(bx,Y+18,7,Hh-36)};
+ const label=(t,Y)=>{x.fillStyle=LAB;x.font=`bold 30px ${F}`;x.fillText(t,bx+34,Y)};
  // 비전
  x.font=`38px ${F}`;const pl=wrap(x,lc.projet||'—',bw-70).slice(0,2);const vh=70+pl.length*52+20;box(300,vh);label('✦ 나의 비전',300+50);x.fillStyle=INK;x.font=`bold 38px ${F}`;pl.forEach((l,i)=>x.fillText(l,bx+34,300+104+i*52));
  // 기도제목: 아래까지 채우고 글씨는 길이에 맞춰
- const py2=300+vh+28,bottom=s.cardVerse?H-178:H-110,maxH=bottom-py2;let fs=48,ll;do{x.font=`${fs}px ${F}`;ll=wrap(x,lc.priere||'—',bw-70);if(100+ll.length*fs*1.55<=maxH)break;fs-=2}while(fs>22);
+ const py2=300+vh+28,bottom=T.verse?H-178:H-110,maxH=bottom-py2;let fs=48,ll;do{x.font=`${fs}px ${F}`;ll=wrap(x,lc.priere||'—',bw-70);if(100+ll.length*fs*1.55<=maxH)break;fs-=2}while(fs>22);
  box(py2,maxH);label('🙏 기도제목',py2+50);x.fillStyle=INK;x.font=`${fs}px ${F}`;const ty0=py2+82+fs*0.9;ll.forEach((l,i)=>x.fillText(l,bx+34,ty0+i*fs*1.55));
  // 성경 구절
- if(s.cardVerse){x.font=`italic 24px ${F}`;x.fillStyle=SUB;let v=s.cardVerse;const vl=wrap(x,v,bw).slice(0,2);vl.forEach((l,i)=>x.fillText(l,bx+6,H-(vl.length===2?128:108)+i*32))}
+ if(T.verse){x.font=`italic 24px ${F}`;x.fillStyle=NO?'#1f5f2c':SUB;let v=T.verse;const vl=wrap(x,v,bw).slice(0,2);vl.forEach((l,i)=>x.fillText(l,bx+6,H-(vl.length===2?128:108)+i*32))}
  // 아래
- x.fillStyle=GOLD;x.fillRect(70,H-70,W-140,2);x.font=`26px ${F}`;x.fillStyle=SUB;x.textAlign='right';x.fillText(s.cardFooter,W-70,H-30);
+ x.fillStyle=GOLD;x.fillRect(70,H-70,W-140,2);x.font=`26px ${F}`;x.fillStyle=SUB;x.textAlign='right';x.fillText(T.footer,W-70,H-30);
+ if(NO){holly(x,505,262,0.95,-0.2);holly(x,78,H-48,0.8,-0.35)}
  return c}
-async function cardPNG(id){const e=kid(id);(await cardCanvas(e)).toBlob(b=>download(`감사카드_${e.nom}.png`,b),'image/png')}
+async function cardPNG(id){const e=kid(id);(await cardCanvas(e)).toBlob(b=>download(`${isNoel()?'성탄카드':'감사카드'}_${e.nom}.png`,b),'image/png')}
 async function allPNG(){const L=cardList(),d=UI.cd.don&&UI.cd.don!=='*'?don(UI.cd.don):null,toDir=DIR&&DSTATE==='ok';const sub=`cartes/${today()}${d?'_'+d.nom.replace(/[\/\\:*?"<>|]/g,''):''}`;
- for(const e of L){const b=await new Promise(async r=>(await cardCanvas(e)).toBlob(r,'image/png'));const n=`감사카드_${e.nom}.png`;if(toDir)await saveSub(sub,n,b);else{download(n,b);await new Promise(r=>setTimeout(r,400))}}
- toast(toDir?`${sub} 폴더에 ${L.length}장 저장됨`:`${L.length}장 저장됨`);if(d&&confirm(`${d.nom}님께 보낸 것으로 기록할까요?`))recEnvoi(d.id,today(),'감사카드',L.map(e=>e.id))}
+ for(const e of L){const b=await new Promise(async r=>(await cardCanvas(e)).toBlob(r,'image/png'));const n=`${isNoel()?'성탄카드':'감사카드'}_${e.nom}.png`;if(toDir)await saveSub(sub,n,b);else{download(n,b);await new Promise(r=>setTimeout(r,400))}}
+ toast(toDir?`${sub} 폴더에 ${L.length}장 저장됨`:`${L.length}장 저장됨`);if(d&&confirm(`${d.nom}님께 보낸 것으로 기록할까요?`))recEnvoi(d.id,today(),isNoel()?'성탄카드':'감사카드',L.map(e=>e.id))}
 async function printCards(){const L=cardList();let h='';for(let i=0;i<L.length;i+=2){h+='<div class="pgb">';for(const e of L.slice(i,i+2))h+=`<div class="prc"><img src="${(await cardCanvas(e)).toDataURL('image/jpeg',.9)}"></div>`;h+='</div>'}printHTML(h)}
 
 /* ---------- 출력 (흑백) ---------- */
