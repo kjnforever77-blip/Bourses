@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='39 (2026-12-15)';
+const APP_VERSION='40 (2026-12-15)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -365,14 +365,14 @@ function editRec(eid,hid,type){
  <div class="field full rf-card"><label>감사 인사 (장학생이 후원자에게 쓴 글 — 성탄·감사 카드에 들어감)</label><textarea id="r_me" placeholder="예: 저를 도와주셔서 감사합니다. 덕분에 학교에 잘 다니고 있어요...">${esc(h.merci||'')}</textarea></div>
  <div class="field rf-prom"><label>학교</label><input id="r_ec" list="ecs" value="${esc(h.ecole||e.ecole)}">${ecoleList()}</div>
  <div class="field rf-prom"><label>학년</label><input id="r_cl" list="cls" value="${esc(h.classe||'')}">${clsList()}</div>
- <div class="field full"><label>내용</label><textarea id="r_tx" style="min-height:60px">${esc(h.texte)}</textarea></div>
+ <div class="field full"><label id="r_txl">내용</label><textarea id="r_tx" style="min-height:60px">${esc(h.texte)}</textarea></div>
  <div class="field full"><label>사진·파일 ${h.fichiers?.length?`(지금 ${h.fichiers.length}개 — 더 올리면 추가됨)`:''}</label><input id="r_fi" type="file" multiple accept="image/*,.pdf"></div>
  ${h.fichiers?.length?`<div class="full files">${h.fichiers.map((x,i)=>`<label style="display:flex;flex-direction:column;align-items:center;gap:3px">${isImg(x.f)?`<img class="fi" data-f="${x.dir}|${esc(x.f)}" style="visibility:hidden">`:`<div class="fdoc">📄<span>${esc(x.nom||x.f)}</span></div>`}<span class="small"><input type="checkbox" class="r_del" value="${i}"> 빼기</span></label>`).join('')}</div>`:''}
  </div>
  <div class="actions">${hid?`<button class="danger" style="margin-right:auto" onclick="delRec('${hid}')">기록 삭제</button>`:''}<button onclick="closeM()">취소</button><button class="primary" onclick="saveRec('${eid}','${hid||''}')">저장</button></div>`);
  recFields();fillImgs(document.querySelector('.modal'));
 }
-function recFields(){const t=fv('r_ty');document.querySelectorAll('.rf-card').forEach(x=>x.style.display=t==='카드'?'':'none');document.querySelectorAll('.rf-prom').forEach(x=>x.style.display=t==='진급'?'':'none')}
+function recFields(){const t=fv('r_ty');document.querySelectorAll('.rf-card').forEach(x=>x.style.display=t==='카드'?'':'none');document.querySelectorAll('.rf-prom').forEach(x=>x.style.display=t==='진급'?'':'none');const l=document.getElementById('r_txl');if(l)l.textContent=t==='카드'?'메모 (카드에는 안 들어감 — 예: 2026-2027 장학생 카드)':'내용'}
 async function saveRec(eid,hid){
  const e=kid(eid),files=$('#r_fi').files,t=fv('r_ty');if(files.length&&!needDir())return;
  let h=hid?DB.histoires.find(x=>x.id===hid):null;if(!h){h={id:nid(DB.histoires,'H'),enfant:eid,fichiers:[]};DB.histoires.push(h)}
