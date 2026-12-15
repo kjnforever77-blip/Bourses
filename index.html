@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='38 (2026-12-15)';
+const APP_VERSION='39 (2026-12-15)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -641,8 +641,8 @@ async function cardCanvas(e){
   star(x,W-120,70,26,GOLD);star(x,620,58,12,'#f3d77a');star(x,W-70,205,10,'#f3d77a');
   x.fillStyle='#1f5f2c';x.fillRect(0,258,W,6)}
  // 위 띠: 인사
- x.textAlign='center';x.fillStyle='#ffffff';x.font=`${NO?100:92}px ${SC}`;x.fillText(NO?'Joyeux Noël':'Merci Beaucoup',W/2+190,NO?116:128);
- x.font=`bold ${NO?32:36}px ${F}`;x.fillStyle=NO?'#fbe7b0':'#f3e6c9';(NO?T.title.split(/(?<=[.!])\s+/).flatMap(t=>wrap(x,t,860)):wrap(x,(d?d.nom+'님, ':'')+T.title,820)).slice(0,2).forEach((l,i)=>x.fillText(l,W/2+190,(NO?200:190)+i*44));
+ x.textAlign='center';x.fillStyle='#ffffff';x.font=`${NO?92:92}px ${SC}`;x.fillText(NO?'Joyeux Noël':'Merci Beaucoup',W/2+190,NO?104:128);
+ x.font=`bold ${NO?32:36}px ${F}`;x.fillStyle=NO?'#fbe7b0':'#f3e6c9';(NO?T.title.split(/(?<=[.!])\s+/).flatMap(t=>wrap(x,t,860)):wrap(x,(d?d.nom+'님, ':'')+T.title,820)).slice(0,2).forEach((l,i)=>x.fillText(l,W/2+190,(NO?214:190)+i*44));
  // 사진 (흰 테두리 + 그림자, 띠에 걸치게)
  const px=80,py=70,pw=420,ph=545,u=await photoURL(e);
  const ov=(X,Y,w,h)=>{x.beginPath();x.ellipse(X+w/2,Y+h/2,w/2,h/2,0,0,Math.PI*2);x.closePath()};
