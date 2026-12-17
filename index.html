@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='40 (2026-12-15)';
+const APP_VERSION='41 (2026-12-17)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -628,7 +628,18 @@ function holly(x,X,Y,sc,rot){x.save();x.translate(X,Y);x.rotate(rot||0);x.scale(
  leaf(-0.45);leaf(0.5);leaf(Math.PI-0.1);
  [[-4,-8],[10,-2],[0,9]].forEach(([u,v])=>{x.beginPath();x.arc(u,v,10.5,0,Math.PI*2);const g=x.createRadialGradient(u-3,v-4,1,u,v,11);g.addColorStop(0,'#ff7a7a');g.addColorStop(1,'#a50f18');x.fillStyle=g;x.fill();x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(u-3.5,v-3.5,2.4,0,Math.PI*2);x.fill()});x.restore()}
 function star(x,X,Y,R,col){x.save();x.beginPath();for(let i=0;i<10;i++){const r=i%2?R*0.42:R,a=-Math.PI/2+i*Math.PI/5;x.lineTo(X+r*Math.cos(a),Y+r*Math.sin(a))}x.closePath();x.fillStyle=col;x.fill();x.restore()}
-async function cardCanvas(e){
+async function cardCanvas(e){const base=await cardBase(e);if(!isNoel())return base;
+ const m=lastMerci(e.id),sc=(m.fichiers||[]).find(f=>f.dir==='fiches'&&/\.(jpe?g|png|webp)$/i.test(f.f));if(!sc)return base;
+ const u=await fileURL(sc.dir,sc.f);if(!u)return base;const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});if(!img)return base;
+ const W=1500,M=90,iw=W-2*M,ih=Math.round(iw*img.height/img.width),top=1000,H=top+120+ih+90;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fbf7ee';x.fillRect(0,0,W,H);x.drawImage(base,0,0);
+ const F='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+ x.textAlign='center';x.fillStyle='#1f5f2c';x.font=`bold 34px ${F}`;x.fillText('✍️ 아이가 직접 쓴 카드',W/2,top+72);
+ const y=top+110;x.save();x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=22;x.shadowOffsetY=6;x.fillStyle='#fff';x.fillRect(M-10,y-10,iw+20,ih+20);x.restore();
+ x.drawImage(img,M,y,iw,ih);x.strokeStyle='#e6dccb';x.lineWidth=2;x.strokeRect(M-10,y-10,iw+20,ih+20);
+ return c}
+async function cardBase(e){
  const W=1500,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),lc=lastCard(e.id),d=cardDon(),s=DB.settings;
  const F='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',SC='"Snell Roundhand","Brush Script MT","Segoe Script",cursive';
  const NO=isNoel(),T=cardT();
