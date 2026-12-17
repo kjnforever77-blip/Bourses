@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='41 (2026-12-17)';
+const APP_VERSION='42 (2026-12-17)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -631,13 +631,29 @@ function star(x,X,Y,R,col){x.save();x.beginPath();for(let i=0;i<10;i++){const r=
 async function cardCanvas(e){const base=await cardBase(e);if(!isNoel())return base;
  const m=lastMerci(e.id),sc=(m.fichiers||[]).find(f=>f.dir==='fiches'&&/\.(jpe?g|png|webp)$/i.test(f.f));if(!sc)return base;
  const u=await fileURL(sc.dir,sc.f);if(!u)return base;const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});if(!img)return base;
- const W=1500,M=90,iw=W-2*M,ih=Math.round(iw*img.height/img.width),top=1000,H=top+120+ih+90;
+ const W=1500,M=110,iw=W-2*M,ih=Math.round(iw*img.height/img.width),top=1000,H=top+160+ih+120;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle='#fbf7ee';x.fillRect(0,0,W,H);x.drawImage(base,0,0);
  const F='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
- x.textAlign='center';x.fillStyle='#1f5f2c';x.font=`bold 34px ${F}`;x.fillText('✍️ 아이가 직접 쓴 카드',W/2,top+72);
- const y=top+110;x.save();x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=22;x.shadowOffsetY=6;x.fillStyle='#fff';x.fillRect(M-10,y-10,iw+20,ih+20);x.restore();
- x.drawImage(img,M,y,iw,ih);x.strokeStyle='#e6dccb';x.lineWidth=2;x.strokeRect(M-10,y-10,iw+20,ih+20);
+ x.textAlign='center';x.fillStyle='#1f5f2c';x.font=`bold 34px ${F}`;x.fillText('✍️ 아이가 직접 쓴 카드',W/2,top+62);
+ const y=top+160,P=26,fx=M-P,fy=y-P,fw=iw+2*P,fh=ih+2*P,cx0=fx+fw/2,cy0=fy+fh/2;
+ x.save();x.translate(cx0,cy0);x.rotate(-0.012);x.translate(-cx0,-cy0);
+ // 종이 액자 (흰 여백 + 그림자)
+ x.save();x.shadowColor='rgba(60,30,10,.25)';x.shadowBlur=30;x.shadowOffsetY=10;x.fillStyle='#ffffff';rrect(x,fx,fy,fw,fh,16);x.fill();x.restore();
+ // 금색 이중선
+ x.strokeStyle='#d4a537';x.lineWidth=3;rrect(x,fx+9,fy+9,fw-18,fh-18,10);x.stroke();
+ x.strokeStyle='rgba(212,165,55,.45)';x.lineWidth=1.5;rrect(x,fx+15,fy+15,fw-30,fh-30,8);x.stroke();
+ {const cw=img.width*0.015,ch=img.height*0.015;x.drawImage(img,cw,ch,img.width-2*cw,img.height-2*ch,M,y,iw,ih)}
+ // 모서리 테이프 (빨강·초록 줄무늬)
+ const tape=(tx,ty,rot,c1,c2)=>{x.save();x.translate(tx,ty);x.rotate(rot);const tw=140,th=40;x.beginPath();x.rect(-tw/2,-th/2,tw,th);x.clip();
+  for(let k=-tw;k<tw;k+=22){x.fillStyle=(Math.round(k/22)%2)?c1:c2;x.beginPath();x.moveTo(k,-th/2);x.lineTo(k+22,-th/2);x.lineTo(k+22-th,th/2);x.lineTo(k-th,th/2);x.closePath();x.fill()}
+  x.fillStyle='rgba(255,255,255,.25)';x.fillRect(-tw/2,-th/2,tw,th);x.restore();
+  x.save();x.translate(tx,ty);x.rotate(rot);x.shadowColor='rgba(0,0,0,.15)';x.shadowBlur=6;x.strokeStyle='rgba(0,0,0,.06)';x.strokeRect(-70,-20,140,40);x.restore()};
+ tape(fx+30,fy+10,-0.62,'rgba(168,36,42,.85)','rgba(255,250,240,.9)');
+ tape(fx+fw-30,fy+10,0.62,'rgba(31,95,44,.85)','rgba(255,250,240,.9)');
+ x.restore();
+ // 장식
+ holly(x,fx+fw-60,fy+fh+6,0.9,-0.25);star(x,fx+26,fy+fh+2,16,'#d4a537');
  return c}
 async function cardBase(e){
  const W=1500,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),lc=lastCard(e.id),d=cardDon(),s=DB.settings;
