@@ -1,7 +1,7 @@
 /* 장학생 관리 — service worker : 인터넷 없이도 열리고, 인터넷이 되면 새 버전으로 바뀜 */
-const VERSION = 'b42';
+const VERSION = 'b43';
 const CACHE = 'bourses-' + VERSION;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon.png'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon.png', './fonts/gb-Regular.woff2', './fonts/gb-Bold.woff2', './fonts/gv.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
