@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='44 (2026-12-19)';
+const APP_VERSION='45 (2026-12-19)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -611,9 +611,9 @@ function vEnvoi(){
   <div class="field" style="flex:1"><label>아래 문구</label><input value="${esc(cardT().footer)}" onchange="cardT().footer=this.value;save();render()"></div>
   <div class="field" style="flex-basis:100%"><label>성경 구절 (비우면 안 나옴)</label><input value="${esc(cardT().verse||'')}" onchange="cardT().verse=this.value;save();render()"></div></div>
   ${miss.length?`<div class="small" style="margin-top:8px;color:var(--warn)">⚠ 사진이나 기도제목이 없는 장학생: ${miss.map(e=>`<a class="lk" onclick="go('enfant','${e.id}')">${esc(e.nom)}</a>`).join(', ')}</div>`:''}
-  ${L.length?`<div class="row" style="margin-top:12px"><button class="primary" onclick="allPNG()">🖼 카드 ${L.length}장 이미지로 저장</button><button onclick="printCards()">🖨 인쇄</button>${d?`<button onclick="recEnvoi('${d.id}',today(),'감사카드')">✓ 보냄으로 기록</button>${lastSent(d.id)?`<span class="small muted">마지막: ${fmtD(lastSent(d.id))}</span>`:''}`:''}</div>`:''}
+  ${L.length?`<div class="row" style="margin-top:12px"><button class="primary" onclick="allPDF()">📄 학생별 PDF ${L.length}개 저장</button><button onclick="allPNG()">🖼 이미지로 저장</button><button onclick="printCards()">🖨 인쇄</button>${d?`<button onclick="recEnvoi('${d.id}',today(),'감사카드')">✓ 보냄으로 기록</button>${lastSent(d.id)?`<span class="small muted">마지막: ${fmtD(lastSent(d.id))}</span>`:''}`:''}</div>`:''}
  </div><div class="cards-pv" id="cpv"></div>`}
-async function drawPreviews(){const box=$('#cpv');if(!box)return;for(const e of cardList()){if(!$('#cpv'))return;const c=await cardCanvas(e);const w=document.createElement('div');w.className='pv';w.appendChild(c);const r=document.createElement('div');r.className='ch';r.style.margin='8px 2px 0';r.innerHTML=`<a class="lk small" onclick="go('enfant','${e.id}')"><b>${esc(e.nom)}</b></a><button class="small" onclick="cardPNG('${e.id}')">이미지 저장</button>`;w.appendChild(r);box.appendChild(w)}}
+async function drawPreviews(){const box=$('#cpv');if(!box)return;for(const e of cardList()){if(!$('#cpv'))return;const c=await cardCanvas(e);const w=document.createElement('div');w.className='pv';w.appendChild(c);const r=document.createElement('div');r.className='ch';r.style.margin='8px 2px 0';r.innerHTML=`<a class="lk small" onclick="go('enfant','${e.id}')"><b>${esc(e.nom)}</b></a><button class="small" onclick="cardPDF('${e.id}')">PDF</button><button class="small" onclick="cardPNG('${e.id}')">이미지</button>`;w.appendChild(r);box.appendChild(w)}}
 function wrap(ctx,text,maxW){const out=[];String(text||'').split('\n').forEach(par=>{let line='';for(const ch of [...par]){const t=line+ch;if(ctx.measureText(t).width>maxW&&line){const sp=line.lastIndexOf(' ');if(sp>line.length*0.55&&ch!==' '){out.push(line.slice(0,sp));line=line.slice(sp+1)+ch}else{out.push(line);line=ch.trimStart()}}else line=t}out.push(line)});return out}
 function rrect(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
 const NOEL_DEF={title:'기쁘고 복된 성탄을 맞이하세요',footer:'부르키나파소 보보디울라소에서',verse:'오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 곧 그리스도 주시니라 (누가복음 2:11)'};
@@ -719,6 +719,26 @@ async function cardBase(e){
  x.fillStyle=GOLD;x.fillRect(70,H-70,W-140,2);x.font=`26px ${F}`;x.fillStyle=SUB;x.textAlign='right';x.fillText(T.footer,W-70,H-30);
  if(NO){holly(x,505,262,0.95,-0.2);holly(x,78,H-48,0.8,-0.35)}
  return c}
+/* 카드 → PDF (사진 한 장짜리 PDF, 외부 라이브러리 없이) */
+async function canvasPDF(c){const u=c.toDataURL('image/jpeg',.9),bin=atob(u.split(',')[1]),img=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
+ const PW=595.28,PH=Math.round(PW*c.height/c.width*100)/100,enc=new TextEncoder(),parts=[],off=[];let len=0;const put=b=>{const u8=typeof b==='string'?enc.encode(b):b;parts.push(u8);len+=u8.length};
+ const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+ const obj=(n,body,stream)=>{off[n]=len;put(`${n} 0 obj\n${body}\n`);if(stream){put('stream\n');put(stream);put('\nendstream\n')}put('endobj\n')};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+ obj(4,`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`,img);
+ obj(5,`<< /Length ${cs.length} >>`,cs);
+ const xr=len;put(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+ return new Blob(parts,{type:'application/pdf'})}
+const cardName=(e,ext)=>`${isNoel()?'성탄카드':'감사카드'}_${e.nom.replace(/[\/\\:*?"<>|]/g,'')}.${ext}`;
+async function cardPDF(id){const e=kid(id);download(cardName(e,'pdf'),await canvasPDF(await cardCanvas(e)))}
+async function allPDF(){const L=cardList(),d=UI.cd.don&&UI.cd.don!=='*'?don(UI.cd.don):null,toDir=DIR&&DSTATE==='ok';const sub=`cartes/${today()}${d?'_'+d.nom.replace(/[\/\\:*?"<>|]/g,''):''}`;
+ toast(`PDF ${L.length}개 만드는 중…`);const files=[];
+ for(const e of L){const b=await canvasPDF(await cardCanvas(e)),n=cardName(e,'pdf');files.push(new File([b],n,{type:'application/pdf'}));if(toDir)await saveSub(sub,n,b);else{download(n,b);await new Promise(r=>setTimeout(r,400))}}
+ UI.lastPDF=files;toast(toDir?`${sub} 폴더에 PDF ${L.length}개 저장됨 (학생별 한 파일)`:`PDF ${L.length}개 저장됨`);
+ if(navigator.canShare&&navigator.canShare({files})){const ok=confirm(`PDF ${files.length}개를 바로 보낼까요? (와츠앱 등 공유 창이 열립니다)`);if(ok)await sharePDF()}
+ if(d&&confirm(`${d.nom}님께 보낸 것으로 기록할까요?`))recEnvoi(d.id,today(),isNoel()?'성탄카드':'감사카드',L.map(e=>e.id))}
+async function sharePDF(){const files=UI.lastPDF||[];if(!files.length)return;try{await navigator.share({files,title:isNoel()?'성탄카드':'감사카드'})}catch(err){if(err.name!=='AbortError')alert('공유할 수 없어요: '+err.message)}}
 async function cardPNG(id){const e=kid(id);(await cardCanvas(e)).toBlob(b=>download(`${isNoel()?'성탄카드':'감사카드'}_${e.nom}.png`,b),'image/png')}
 async function allPNG(){const L=cardList(),d=UI.cd.don&&UI.cd.don!=='*'?don(UI.cd.don):null,toDir=DIR&&DSTATE==='ok';const sub=`cartes/${today()}${d?'_'+d.nom.replace(/[\/\\:*?"<>|]/g,''):''}`;
  for(const e of L){const b=await new Promise(async r=>(await cardCanvas(e)).toBlob(r,'image/png'));const n=`${isNoel()?'성탄카드':'감사카드'}_${e.nom}.png`;if(toDir)await saveSub(sub,n,b);else{download(n,b);await new Promise(r=>setTimeout(r,400))}}
