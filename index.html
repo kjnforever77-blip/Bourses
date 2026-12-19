@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='43 (2026-12-19)';
+const APP_VERSION='44 (2026-12-19)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -629,7 +629,7 @@ function holly(x,X,Y,sc,rot){x.save();x.translate(X,Y);x.rotate(rot||0);x.scale(
  [[-4,-8],[10,-2],[0,9]].forEach(([u,v])=>{x.beginPath();x.arc(u,v,10.5,0,Math.PI*2);const g=x.createRadialGradient(u-3,v-4,1,u,v,11);g.addColorStop(0,'#ff7a7a');g.addColorStop(1,'#a50f18');x.fillStyle=g;x.fill();x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(u-3.5,v-3.5,2.4,0,Math.PI*2);x.fill()});x.restore()}
 function star(x,X,Y,R,col){x.save();x.beginPath();for(let i=0;i<10;i++){const r=i%2?R*0.42:R,a=-Math.PI/2+i*Math.PI/5;x.lineTo(X+r*Math.cos(a),Y+r*Math.sin(a))}x.closePath();x.fillStyle=col;x.fill();x.restore()}
 const CARD_F='"CardKR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',CARD_SC='"CardScript","Snell Roundhand","Brush Script MT",cursive';let CARD_FP=null;
-function cardFonts(){if(!CARD_FP)CARD_FP=(async()=>{try{const L=[['CardKR','fonts/gb-Regular.woff2','400'],['CardKR','fonts/gb-Bold.woff2','700'],['CardScript','fonts/gv.woff2','400']];
+function cardFonts(){if(!CARD_FP)CARD_FP=(async()=>{try{const L=[['CardKR','fonts/ng-Regular.woff2','400'],['CardKR','fonts/ng-Bold.woff2','700'],['CardScript','fonts/gv.woff2','400']];
  await Promise.all(L.map(async([n,u,w])=>{const f=new FontFace(n,`url(${u})`,{weight:w});await withTO(f.load(),8000);document.fonts.add(f)}))}catch(err){console.warn('card fonts',err);CARD_FP=null}})();return CARD_FP}
 async function cardCanvas(e){const base=await cardBase(e);if(!isNoel())return base;
  const m=lastMerci(e.id),sc=(m.fichiers||[]).find(f=>f.dir==='fiches'&&/\.(jpe?g|png|webp)$/i.test(f.f));if(!sc)return base;
@@ -638,7 +638,7 @@ async function cardCanvas(e){const base=await cardBase(e);if(!isNoel())return ba
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle='#fbf7ee';x.fillRect(0,0,W,H);x.drawImage(base,0,0);
  const F=CARD_F;
- x.textAlign='center';x.fillStyle='#1f5f2c';x.font=`bold 34px ${F}`;{const t='아이가 직접 쓴 카드',tw=x.measureText(t).width;x.fillText(t,W/2,top+62);star(x,W/2-tw/2-30,top+50,13,'#d4a537');star(x,W/2+tw/2+30,top+50,13,'#d4a537')}
+ x.textAlign='center';x.fillStyle='#1f5f2c';x.font=`bold 30px ${F}`;{const t='아이가 직접 쓴 카드',tw=x.measureText(t).width;x.fillText(t,W/2,top+62);star(x,W/2-tw/2-30,top+50,13,'#d4a537');star(x,W/2+tw/2+30,top+50,13,'#d4a537')}
  const y=top+160,P=26,fx=M-P,fy=y-P,fw=iw+2*P,fh=ih+2*P,cx0=fx+fw/2,cy0=fy+fh/2;
  x.save();x.translate(cx0,cy0);x.rotate(-0.012);x.translate(-cx0,-cy0);
  // 종이 액자 (흰 여백 + 그림자)
@@ -705,14 +705,13 @@ async function cardBase(e){
   do{x.font=`${fs}px ${F}`;a1=wrap(x,tm,bw-70).length;a2=wrap(x,tp,bw-70).length;if(184+(a1+a2)*fs*1.5<=rem)break;fs-=2}while(fs>20);
   const n1=92+a1*fs*1.5,n2=92+a2*fs*1.5,extra=Math.max(0,rem-n1-n2),hm=Math.round(n1+extra*n1/(n1+n2));
   draw(top,hm,'감사 인사',tm,fs);
-  const vy=top+hm+G;box(vy,VH);const vx=label('나의 비전',vy+54)+40;x.font=`bold ${Math.min(34,fs+2)}px ${F}`;x.fillStyle=INK;let pj=lc.projet||'—';while(x.measureText(pj).width>bx+bw-34-vx&&pj.length>3)pj=pj.slice(0,-2);x.fillText(pj===(lc.projet||'—')?pj:pj+'…',vx,vy+55);
+  const vy=top+hm+G;box(vy,VH);const vx=label('나의 비전',vy+54)+40;x.font=`${fs}px ${F}`;x.fillStyle=INK;let pj=lc.projet||'—';while(x.measureText(pj).width>bx+bw-34-vx&&pj.length>3)pj=pj.slice(0,-2);x.fillText(pj===(lc.projet||'—')?pj:pj+'…',vx,vy+55);
   draw(vy+VH+G,rem-hm,'기도제목',tp,fs);
  }else{
- // 비전
- x.font=`38px ${F}`;const pl=wrap(x,lc.projet||'—',bw-70).slice(0,2);const vh=70+pl.length*52+20;box(300,vh);label('나의 비전',300+50);x.fillStyle=INK;x.font=`bold 38px ${F}`;pl.forEach((l,i)=>x.fillText(l,bx+34,300+104+i*52));
- // 기도제목: 아래까지 채우고 글씨는 길이에 맞춰
- const py2=300+vh+28,maxH=bottom-py2;let fs=48,ll;do{x.font=`${fs}px ${F}`;ll=wrap(x,lc.priere||'—',bw-70);if(100+ll.length*fs*1.55<=maxH)break;fs-=2}while(fs>22);
- box(py2,maxH);label('기도제목',py2+50);x.fillStyle=INK;x.font=`${fs}px ${F}`;const ty0=py2+82+fs*0.9;ll.forEach((l,i)=>x.fillText(l,bx+34,ty0+i*fs*1.55));
+ // 비전 + 기도제목 (같은 글씨 크기)
+ const tv=lc.projet||'—',tp=lc.priere||'—',VB=300,G=28;let fs=40,pl,ll,vh;
+ do{x.font=`${fs}px ${F}`;pl=wrap(x,tv,bw-70).slice(0,2);ll=wrap(x,tp,bw-70);vh=Math.ceil(92+pl.length*fs*1.5);if(92+ll.length*fs*1.5<=bottom-VB-vh-G)break;fs-=2}while(fs>22);
+ draw(VB,vh,'나의 비전',pl.join(' '),fs);draw(VB+vh+G,bottom-VB-vh-G,'기도제목',tp,fs);
  }
  // 성경 구절
  if(T.verse){x.font=`25px ${F}`;x.fillStyle=NO?'#1f5f2c':SUB;let v=T.verse,vl=wrap(x,v,bw);if(vl.length>1){const k=v.lastIndexOf(' (');vl=k>0?[...wrap(x,v.slice(0,k),bw),v.slice(k+1)]:vl}vl=vl.slice(0,2);x.textAlign='center';vl.forEach((l,i)=>x.fillText(l,bx+bw/2,H-(vl.length===2?128:108)+i*32));x.textAlign='left'}
