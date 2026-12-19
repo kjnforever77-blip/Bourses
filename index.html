@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='46 (2026-12-19)';
+const APP_VERSION='47 (2026-12-19)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -736,8 +736,9 @@ async function allPDF(){const L=cardList(),d=UI.cd.don&&UI.cd.don!=='*'?don(UI.c
  toast(`PDF ${L.length}개 만드는 중…`);const files=[];
  for(const e of L){const b=await canvasPDF(await cardCanvas(e)),n=cardName(e,'pdf');files.push(new File([b],n,{type:'application/pdf'}));if(toDir)await saveSub(sub,n,b);else{download(n,b);await new Promise(r=>setTimeout(r,400))}}
  UI.lastPDF=files;toast(toDir?`${sub} 폴더에 PDF ${L.length}개 저장됨 (학생별 한 파일)`:`PDF ${L.length}개 저장됨`);
- if(navigator.canShare&&navigator.canShare({files})){const ok=confirm(`PDF ${files.length}개를 바로 보낼까요? (와츠앱 등 공유 창이 열립니다)`);if(ok)await sharePDF()}
- if(d&&confirm(`${d.nom}님께 보낸 것으로 기록할까요?`))recEnvoi(d.id,today(),isNoel()?'성탄카드':'감사카드',L.map(e=>e.id))}
+ const rec=()=>{if(d&&confirm(`${d.nom}님께 보낸 것으로 기록할까요?`))recEnvoi(d.id,today(),isNoel()?'성탄카드':'감사카드',L.map(e=>e.id))};
+ if(navigator.canShare&&navigator.canShare({files})){UI.afterShare=rec;modal(`<h3>📄 PDF ${files.length}개 저장됨</h3><p class="small">바로 보내려면 아래 버튼을 누르세요. 공유 창에서 와츠앱을 고르면 됩니다. 공유 창에 와츠앱이 없으면 닫고, 저장된 폴더의 파일을 와츠앱에서 직접 첨부하세요.</p>
+ <div class="actions"><button onclick="closeM();UI.afterShare&&UI.afterShare()">닫기</button><button class="primary" onclick="sharePDF().then(()=>{closeM();UI.afterShare&&UI.afterShare()})">📤 공유</button></div>`)}else rec()}
 async function sharePDF(){const files=UI.lastPDF||[];if(!files.length)return;try{await navigator.share({files,title:isNoel()?'성탄카드':'감사카드'})}catch(err){if(err.name!=='AbortError')alert('공유할 수 없어요: '+err.message)}}
 async function cardPNG(id){const e=kid(id);(await cardCanvas(e)).toBlob(b=>download(cardName(e,'jpg'),b),'image/jpeg',.92)}
 async function allPNG(){const L=cardList(),d=UI.cd.don&&UI.cd.don!=='*'?don(UI.cd.don):null,toDir=DIR&&DSTATE==='ok';const sub=`cartes/${today()}${d?'_'+d.nom.replace(/[\/\\:*?"<>|]/g,''):''}`;
