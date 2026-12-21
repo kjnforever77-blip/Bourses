@@ -117,7 +117,7 @@ table.data tr.click{cursor:pointer}table.data tr.click:hover td{background:#f7f7
    중심: 아이의 이야기(기록) + 후원자와의 연결(시작일~끝난 날) + 보낸 소식
    자료: 자료 폴더의 jangak_donnees.json, photos/(사진), fiches/(문서), cartes/(감사카드), sauvegardes/(백업)
    ===================================================================== */
-const APP_VERSION='48 (2026-12-19)';
+const APP_VERSION='49 (2026-12-21)';
 const DATAFILE='jangak_donnees.json',KEY='jangak_db_v1',OLDFILE='bourses_donnees.json';
 const TYPES=['카드','사진','진급','성적','소식','메모'];
 const TYPE_HELP={카드:'장학생이 쓴 비전·기도제목 카드',사진:'사진 모음',진급:'학교·학년이 바뀜',성적:'성적표·통지표',소식:'장학생·가정 소식',메모:'기타 메모'};
@@ -827,6 +827,8 @@ document.addEventListener('mouseover',ev=>{const t=ev.target;const h=$('#hov')||
  if(DIR_OK){try{const h=await withTO(idbGet('dir'),5000);if(h){DIR=h;if(await withTO(h.queryPermission({mode:'readwrite'}),6000)==='granted')await withTO(useDir(h,'resume'),15000);else DSTATE='need'}}catch(e){DSTATE='error';DERR=e.message==='TIMEOUT'?'자료 폴더를 찾을 수 없음':e.name==='NotFoundError'?'자료 폴더를 찾을 수 없음':e.message;DIR=null}}
  render();
  if(DB&&DSTATE==='ok')schQuiet();
+ {const nb=document.createElement('div');nb.id='offline';nb.textContent='📴 오프라인 — 입력·저장·카드 만들기는 그대로 됩니다';nb.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#333;color:#fff;padding:7px 14px;border-radius:20px;font-size:13px;z-index:999;display:none;white-space:nowrap';document.body.appendChild(nb);
+  const on=()=>nb.style.display=navigator.onLine?'none':'block';addEventListener('online',on);addEventListener('offline',on);on()}
  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});navigator.serviceWorker.addEventListener('message',m=>{if(m.data==='bourses-update'&&confirm('새 버전이 있습니다. 지금 새로고침할까요?'))location.reload()})}
 })();
 </script>
